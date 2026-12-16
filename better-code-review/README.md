@@ -23,6 +23,37 @@ A review run answers five questions, in this order:
 
 The rest of this page explains how each question gets answered.
 
+## How a run goes
+
+```mermaid
+flowchart TD
+    A([You: /better-code-review]) --> B["① What should it do?<br/>requirements R0, R1 … from the ticket, the PR<br/>and the requests in comments A1 …"]
+    B --> N["② Did it need to be written?<br/>necessity check on the code before the change"]
+    N --> C["③ What else does it touch?<br/>change map: callers and users outside the diff"]
+    C --> D["④ Focused questions<br/>probes P1, P2 … one agent and one lens each"]
+    D --> E["Problems found<br/>findings F1, F2 … scored impact × likelihood"]
+    E --> G{"⑤ Is it real?<br/>challenger Ch1 … tries to disprove it<br/>without seeing how it was found"}
+    G -- "disproved" --> X[Dropped<br/>still listed in the report]
+    G -- "holds" --> H[Report]
+    H --> V{Can I approve?}
+    V --> V1["🟢 Yes<br/>only Low findings or none"]
+    V --> V2["🟡 Yes, if you accept<br/>something unproven or a comment waiting"]
+    V --> V3["🔴 No<br/>a Medium, High or Critical finding,<br/>or a requirement not met"]
+    V1 --> J([You pick what to fix. Nothing is committed or posted])
+    V2 --> J
+    V3 --> J
+```
+
+| ID | Means |
+|---|---|
+| `R` | requirement: one checkable thing the change must do. `R0` is always "nothing else changes" |
+| `A` | ask: a request someone left in a comment |
+| `P` | probe: one question, given to one agent |
+| `F` | finding: a problem, with where, when and what goes wrong |
+| `Ch` | challenger: the agent that tries to prove a finding wrong |
+
+While it runs you see every step in chat, as `▶ 5/10 ...` when it starts and `✓ 5/10 ...` with what it produced, and every agent under its ID, such as `P3 · broken-callers · parseAmount returns null`. Low findings skip the challenge; every other finding goes through it.
+
 ## The concepts
 
 Ten terms. Everything the skill does and everything in its report is built from them.
@@ -109,8 +140,8 @@ Each finding gets two numbers from 1 to 5. Multiplied, they give the score, and 
 |---|---|---|
 | `Critical` | 20-25 | Do not merge |
 | `High` | 12-16 | Fix before merge |
-| `Medium` | 6-10 | Fix, or decide knowingly not to |
-| `Low` | 1-5 | Worth knowing |
+| `Medium` | 6-10 | Fix before merge |
+| `Low` | 1-5 | Worth knowing; never blocks |
 
 The report shows both numbers, e.g. `15/25 (impact 5 × likelihood 3)`, so you can see why a finding is ranked where it is.
 
@@ -137,31 +168,19 @@ Every `Critical`, `High` and `Medium` finding goes to a challenger: a fresh agen
 
 ### Verdict
 
-| Verdict | Means |
-|---|---|
-| `READY` | Nothing found that should hold it back |
-| `READY WITH RESERVATIONS` | `Medium` findings, or something that could not be proven |
-| `NOT READY` | A `Critical` or `High` finding, or a requirement that is not met |
-| `RECONSIDER` | The change, or part of it, may not need to exist. Settle that first |
+| Verdict | Approve? | Means |
+|---|---|---|
+| `READY` | 🟢 Yes | Nothing found that should hold it back |
+| `READY WITH RESERVATIONS` | 🟡 Yes, if you accept the listed points | Something that could not be proven, or a comment still waiting; no findings above `Low` |
+| `NOT READY` | 🔴 No: request changes | A `Critical`, `High` or `Medium` finding, or a requirement that is not met |
+| `RECONSIDER` | 🔴 No: discuss whether it is needed | The change, or part of it, may not need to exist. Settle that first |
+
+The skill only advises. Approving or rejecting on the code host stays with you.
 
 ## Comments are checked too
 
 Requests left on the PR or MR, on a linked issue or on the ticket are compared with the code as it is now. The skill reports the ones nobody answered, and the ones marked resolved although the code did not change or changed into something else. It does not decide whether the reviewer was right.
 
-## How a run goes
-
-```mermaid
-flowchart TD
-    A([Branch, PRs or ticket]) --> B[Requirements<br/>what should it do?]
-    B --> C[Necessity check<br/>did it need writing?]
-    C --> D[Change map<br/>what else does it affect?]
-    D --> E[Probes<br/>one question, one lens, one agent each]
-    E --> F[Findings<br/>scored]
-    F --> G{Challenge<br/>is it real?}
-    G -- yes --> H[Report]
-    G -- no --> I[Dropped, listed in report]
-    H --> J[You choose what to fix]
-```
 
 ## The report
 
@@ -177,14 +196,17 @@ One Markdown file per run. The first screen tells you the verdict, what the chan
 8. **Metadata:** model, harness, repository, branch, commit, base, time
 
 ```markdown
-# NOT READY: ABC-123 Retry failed charges
+# 🔴 NOT READY: ABC-123 Retry failed charges
 
 > R2 is not met: a retried charge can be applied twice (F1).
+
+IDs: **R** requirement · **A** ask (a request left in a comment) · **F** finding
 
 ## At a glance
 
 | | |
 |---|---|
+| Approve? | 🔴 **No: request changes** (F1, R2) |
 | Findings | **0 Critical · 1 High · 1 Medium · 2 Low** · 0 unsettled |
 | Requirements | 2 of 3 met · 1 not met |
 | Should it exist? | Yes |

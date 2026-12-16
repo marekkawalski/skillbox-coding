@@ -2,7 +2,7 @@
 name: better-code-review
 description: End-of-work review of a finished change - the current branch, named pull or merge requests, or everything attached to a ticket across repositories. It turns the stated intent into a ledger of requirements, maps what the change touches beyond its own diff, sends targeted probes only where the map shows risk, and keeps a serious finding only if an independent challenger fails to disprove it. Use when implementation is complete and the project's own checks pass, before calling the work done, or when the user asks for a code review or invokes better-code-review. Not for edits still in progress.
 metadata:
-  version: "1.0.0"
+  version: "2.1.0"
 ---
 
 # Better Code Review
@@ -23,6 +23,7 @@ A review here is an investigation with four questions, in this order:
 - **Hands off until step 10.** Before the user picks fixes, nothing in any repository changes. Never commit, push, post a comment or change a PR's state at any step.
 - **Delegation.** Probes and challengers are meant to run as separate agents with fresh context, in parallel where your harness allows it. If it offers no way to start one, do the same jobs yourself one after another, and re-read the code for each challenge instead of trusting what you remember from the probe.
 - **Ask in one go.** When several things need the user's answer, collect them and ask once, using whatever question mechanism your harness has.
+- **Show where you are.** The user must never have to guess what the review is doing. Before each numbered step, print one line `▶ <n>/10 <step name>: <what you are about to do, with the concrete target>`, and when it ends, one line with what it produced in numbers (`✓ 5/10 4 requirements (R0-R3), 2 comment entries; intent from ticket ABC-123`). Steps that do nothing in this run get a line saying so and why. Every agent you start is named by its label (step 7 and step 9), in the name or description field your harness shows the user, and the same label begins each chat line about it. The first line of the run, before step 1, is the legend: `IDs: R requirement · A ask (a request left in a comment) · P probe · F finding · Ch challenger`.
 
 ## Words used here
 
@@ -94,7 +95,7 @@ Turn them into requirements:
 - One requirement, one checkable statement. "Adds retry with backoff to the payment client" is a requirement; "improves reliability" is not, so either sharpen it from the surrounding text or record it as too vague to check.
 - Each requirement has an ID (`R1`, `R2`, ...), a source, and when it spans repositories, the units it concerns.
 - **`R0` always exists:** *nothing outside the stated scope changes behaviour.* It is what makes unrelated edits, drive-by refactors and accidental behaviour changes visible.
-- A comment that asks for something about this change becomes a comment entry (`T1`, ...): where it was left (review thread, PR conversation, issue, ticket), the code location if it has one, author, the request in one sentence, whether the host shows it as resolved, and how the discussion ended (agreed, declined with a reason, no answer). Resolved threads are kept, because "resolved" is a button someone pressed and not proof that the code changed. Comments that ask for nothing (status updates, thanks, bot notices) are skipped. What was agreed in a thread is a requirement source like any other.
+- A comment that asks for something about this change becomes a comment entry, called an ask (`A1`, ...): where it was left (review thread, PR conversation, issue, ticket), the code location if it has one, author, the request in one sentence, whether the host shows it as resolved, and how the discussion ended (agreed, declined with a reason, no answer). Resolved threads are kept, because "resolved" is a button someone pressed and not proof that the code changed. Comments that ask for nothing (status updates, thanks, bot notices) are skipped. What was agreed in a thread is a requirement source like any other.
 
 ### When nobody wrote down the intent
 
@@ -135,11 +136,13 @@ Rules for the plan:
 - The `necessity` and `review-comments` probes do not count against the budget.
 - Budget: `small` up to 4 probes, `medium` up to 8, `large` up to 14. If the budget forces you to drop something, drop `maintainability` first and never `broken-callers` or requirement coverage.
 
-Give each probe: `<skill>/protocol/probe.md`, its one lens file, the question, the starting locations, the relevant requirements and map entries, the diff path or connection file it needs, and the user-context lines that apply. Nothing else: no other probe's question, no hunches of yours.
+Number the probes `P1`, `P2`, ... in plan order. Each gets a label `<id> · <lens> · <subject in at most 5 words>`, for example `P3 · broken-callers · parseAmount returns null`. Before starting any probe, show the plan as a table (label, question in one line, starting location) and, under it, the lenses skipped with their reason. The label is the probe's agent name and the `<id>` in its return.
+
+Give each probe: its id, `<skill>/protocol/probe.md`, its one lens file, the question, the starting locations, the relevant requirements and map entries, the diff path or connection file it needs, and the user-context lines that apply. Nothing else: no other probe's question, no hunches of yours.
 
 ## 8. Run the probes and merge
 
-Start the probes, in parallel where possible. When they return:
+Start the probes, in parallel where possible. As each one returns, print one line: its label, its status and its findings by severity (`P3 · broken-callers · parseAmount returns null: answered, 1 High`). When all have returned:
 
 - Discard anything that lacks a trigger or a location; `probe.md` forbids those, and they do not get repaired by you.
 - Merge findings with the same root cause into one, keeping the strongest evidence and noting every lens that reached it.
@@ -148,7 +151,7 @@ Start the probes, in parallel where possible. When they return:
 
 ## 9. Challenge
 
-Every `Critical`, `High` and `Medium` finding is challenged. Follow `<skill>/protocol/challenge.md`: the challenger receives the accusation only (location, trigger, consequence), never the probe's reasoning, and tries to prove it wrong. A challenger never judges a finding it raised itself. Group findings by area so that one challenger handles a handful, not one agent per finding.
+Every `Critical`, `High` and `Medium` finding is challenged. Follow `<skill>/protocol/challenge.md`: the challenger receives the accusation only (location, trigger, consequence), never the probe's reasoning, and tries to prove it wrong. A challenger never judges a finding it raised itself. Group findings by area so that one challenger handles a handful, not one agent per finding. Label each challenger `Ch<n> · <area> · <finding ids>` (`Ch1 · billing · F1, F4`), and print one line per verdict as it comes back (`Ch1 · F1: narrowed, High → Medium`).
 
 Apply the verdicts:
 
@@ -167,7 +170,7 @@ Each comment entry gets one status from `<skill>/lenses/review-comments.md`. An 
 
 Write the report to `report_path` using `<skill>/protocol/report.md`, which also defines how to compare against `previous_report`. Its "What this change introduces" section comes from the ledger and the change map you already built, and its Metadata section from the script's output: copy those values, do not retype them from memory. For a ticket review with several units, write one report under `<store>/reports/_tickets/<KEY>/` with the same file naming, where `<KEY>` has been checked to contain only letters, digits and dashes.
 
-Reply in chat with: the verdict, one sentence on what the change does, any standing premise finding first, requirement results in one line, comments that still apply or were badly resolved, the standing `Critical`, `High` and `Medium` findings (ID, severity, score, location, one line each), counts for everything else, what changed since the previous report, coverage gaps, and the report path. Do not paste the report.
+Reply in chat with: the Approve? line from the report as the very first line, on its own, the verdict, one sentence on what the change does, any standing premise finding first, requirement results in one line, comments that still apply or were badly resolved, the standing `Critical`, `High` and `Medium` findings (ID, severity, score, location, one line each), counts for everything else, what changed since the previous report, coverage gaps, and the report path. Do not paste the report.
 
 Then ask which findings to fix. For the chosen ones, in a local unit only:
 

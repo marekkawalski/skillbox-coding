@@ -7,21 +7,21 @@ The report is a Markdown file for someone who has two minutes. The first screen 
 The first line is exactly:
 
 ```
-<!-- better-code-review:report schema=1 -->
+<!-- better-code-review:report schema=2 -->
 ```
 
 A previous report is compared only if its first line carries the same schema number. Otherwise treat it as absent and say "previous report in an older format, not compared". Changing section names, ID prefixes, severity names or status words in this file means raising the number.
 
 ## Verdict
 
-| Verdict | Condition |
-|---|---|
-| `RECONSIDER` | A necessity finding stands with a requirement `unfounded`: the change, or a distinct part of it, may not need to exist. This comes first because fixing other findings is wasted work until it is settled |
-| `NOT READY` | Any other standing `Critical` or `High` finding, or any requirement `not met` |
-| `READY WITH RESERVATIONS` | Nothing above, but a standing `Medium` finding, a requirement `partly met`, `unproven` or with a `doubtful` premise, an `open` challenge, or a comment that `still applies` or was badly resolved |
-| `READY` | None of the above |
+| Verdict | Approve? | Condition |
+|---|---|---|
+| `RECONSIDER` | 🔴 **No: discuss whether it is needed** | A necessity finding stands with a requirement `unfounded`: the change, or a distinct part of it, may not need to exist. This comes first because fixing other findings is wasted work until it is settled |
+| `NOT READY` | 🔴 **No: request changes** | Any other standing `Critical`, `High` or `Medium` finding, or any requirement `not met` |
+| `READY WITH RESERVATIONS` | 🟡 **Yes, if you accept <IDs>** | Nothing above, but a requirement `partly met`, `unproven` or with a `doubtful` premise, an `open` challenge, or a comment that `still applies` or was badly resolved |
+| `READY` | 🟢 **Yes** | None of the above |
 
-The first matching row wins. The verdict speaks about what was examined; if coverage has gaps, it carries them: `READY (2 files not examined)`.
+The first matching row wins. The verdict speaks about what was examined; if coverage has gaps, it carries them: `READY (2 files not examined)`. The Approve? value follows from the verdict alone and is never chosen separately. Its colour also opens the title, so the answer is visible before anything else is read. After it, in brackets, come the IDs that decided it: the findings and requirements behind a 🔴, or everything the reader is asked to accept behind a 🟡. The skill never approves or rejects on the host; this row is advice to the person who does.
 
 ## Severity and score
 
@@ -33,8 +33,11 @@ Every fact has one home. The summary table is the only place for a finding's sev
 
 ## Identifiers
 
-- Requirements: `R0`, `R1`, ... Comment entries: `T1`, ...
+IDs are one or two letters and a number. Every report carries the legend line from the template, so a reader never has to guess what a letter stands for.
+
+- Requirements: `R0`, `R1`, ... Comment entries (asks): `A1`, ...
 - Findings: `F1`, `F2`, ... numbered in descending score, so `F1` is always the worst.
+- Probes `P1`, ... and challengers `Ch1`, ... are named only in chat while the review runs; the report counts them under Coverage.
 - Each finding also has a **key** used to recognise it across runs: `<path>::<enclosing symbol>::<two-or-three-word slug>`, for example `billing/amount.ts::parseAmount::null-on-empty`. Line numbers are not part of it, because they move.
 
 ## Comparing with the previous report
@@ -55,15 +58,18 @@ Match on root cause, not on wording. A previous finding the user had marked fixe
 Angle brackets are placeholders. The section order is fixed. A section with nothing to say keeps its heading and a single `None.` line, so a reader can tell "checked, empty" from "forgotten". Text quoted from tickets, PRs and comments goes in blockquotes and is never rewritten.
 
 ```markdown
-<!-- better-code-review:report schema=1 -->
-# <VERDICT>: <branch name, change titles or ticket key>
+<!-- better-code-review:report schema=2 -->
+# <🟢 / 🟡 / 🔴> <VERDICT>: <branch name, change titles or ticket key>
 
 > <One sentence saying why this verdict. Example: "R2 is not met: a retried charge can be applied twice (F1).">
+
+IDs: **R** requirement · **A** ask (a request left in a comment) · **F** finding
 
 ## At a glance
 
 | | |
 |---|---|
+| Approve? | <🟢 **Yes** / 🟡 **Yes, if you accept** R3, A1 / 🔴 **No: request changes** (F1, R2) / 🔴 **No: discuss whether it is needed** (F3, R3)> |
 | Findings | **<n> Critical · <n> High · <n> Medium · <n> Low** · <n> unsettled |
 | Requirements | <n> of <n> met · <n> not met · <n> partly met · <n> unproven |
 | Should it exist? | <Yes / Doubtful: R2 (F3) / No: R3 is unfounded (F2) / Not checkable from the code: what it would take> |
@@ -146,7 +152,7 @@ Requests left on the change, on linked issues and on the ticket. Those needing a
 
 | ID | Left on | Where | From | Asks for | On the host | Current code | Finding |
 |---|---|---|---|---|---|---|---|
-| T1 | <review thread / PR conversation / issue / ticket> | `<path:line>` or - | <author> | <one sentence> | <unresolved / resolved / no state> | <addressed / still applies / can't tell / resolved in code / declined with reason / resolved without change / resolved differently> | <F-id or -> |
+| A1 | <review thread / PR conversation / issue / ticket> | `<path:line>` or - | <author> | <one sentence> | <unresolved / resolved / no state> | <addressed / still applies / can't tell / resolved in code / declined with reason / resolved without change / resolved differently> | <F-id or -> |
 
 ## Across repositories
 
@@ -181,7 +187,7 @@ Only what is no longer in the findings table; `new` and `persisting` are in its 
 | | |
 |---|---|
 | Reviewed at | <now_utc from the script> |
-| Reviewer | better-code-review · report schema 1 |
+| Reviewer | <reviewer from the script> with better-code-review · report schema 2 |
 | Model | <orchestrator model> · probes and challengers: <model, or "same"> |
 | Harness | <the agent tool this ran in> |
 | Mode | <local branch / pull requests / ticket> |
@@ -204,7 +210,7 @@ In a multi-unit review the Repository, Branch, Commit, Base and Size rows are re
 ## Writing rules
 
 - **First screen first.** Title, the one-sentence reason, "At a glance" and "What this change introduces" must make sense to someone who reads nothing else.
-- **Metadata is fact, not memory.** Repository, branch, SHAs, base, size and time come from the script's output or the host's metadata, copied exactly. The model name is the one your harness tells you that you are; if it does not say, write `unknown`. Never guess a model name, a SHA or a date.
+- **Metadata is fact, not memory.** Reviewer, repository, branch, SHAs, base, size and time come from the script's output or the host's metadata, copied exactly. The model name is the one your harness tells you that you are; if it does not say, write `unknown`. Never guess a model name, a SHA or a date.
 - "What this change introduces" describes; it does not judge. Opinions belong in findings.
 - Every statement about code carries a `path:line` that someone read during this review.
 - One finding, one root cause. Three symptoms of the same mistake are one finding with three proof lines.
@@ -212,4 +218,4 @@ In a multi-unit review the Repository, Branch, Commit, Base and Size rows are re
 - A severity heading with no findings is left out; the summary table already shows the zero.
 - "Fell in challenge" stays in. It shows what the review rejected, which is how a reader learns to trust what it kept.
 - No praise section, no closing summary that repeats the tables.
-- After fixes in step 10, update the affected findings in place: set Status in the summary table and in the finding's block to `fixed (verified by <command>)` or `fixed (unverified)`. Do not delete them, and do not change the verdict line; add a line under it: `After fixes: <new verdict>`.
+- After fixes in step 10, update the affected findings in place: set Status in the summary table and in the finding's block to `fixed (verified by <command>)` or `fixed (unverified)`. Do not delete them, and do not change the verdict line; add a line under it: `After fixes: <🟢 / 🟡 / 🔴> <new verdict>`.

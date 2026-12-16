@@ -1,0 +1,33 @@
+# IDEs and editors
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+.helix/
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# Secrets (public repo)
+.env
+.env.*
+*.pem
+*.key
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+bcr-*/
+
+# Node (npx skills tooling)
+node_modules/
+
+# Local agent settings (personal, not shared)
+.claude/settings.local.json
+.opencode/

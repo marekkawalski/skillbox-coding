@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "better-code-review",
-      "version": "1.0.0",
+      "version": "2.1.0",
       "description": "Requirement-driven code review for a finished branch, pull or merge requests, or a whole ticket: it maps what the change affects beyond its diff and keeps a serious finding only if an independent challenger fails to disprove it.",
       "source": "./",
       "strict": false,
@@ -25,8 +25,8 @@
     },
     {
       "name": "help-me-understand",
-      "version": "1.0.0",
-      "description": "Tells you what something does and how it does it (code, a script, a pull or merge request, a ticket, a coding concept, or anything else) in plain words and in your language, in a fixed card with a diagram, and saves the explanation for reuse.",
+      "version": "2.0.0",
+      "description": "Tells you what something does and how it does it (code, a script, a pull or merge request, a ticket, a coding concept, or anything else) in plain words and in your language, in a short card with a diagram where it helps, and saves the explanation for reuse.",
       "source": "./",
       "strict": false,
       "skills": ["./help-me-understand"]

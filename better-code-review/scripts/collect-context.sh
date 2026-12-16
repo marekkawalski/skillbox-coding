@@ -40,6 +40,11 @@ list_names() {
 }
 
 echo "now_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# The person running the review, so a report is not mistaken for an unattended bot run.
+# It lands in a Markdown table row: drop pipes and line breaks, keep everything else (accents included).
+reviewer=$(git config user.name 2>/dev/null | tr -d '|\r\n' | cut -c1-80 || true)
+echo "reviewer=${reviewer:-unknown}"
 echo "store=$store"
 echo "connections_dir=$connections_dir"
 echo "connections=$(list_names "$connections_dir")"
