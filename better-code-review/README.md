@@ -116,6 +116,7 @@ A probe is a question the change map raised, such as *"Do the three callers of `
 | `data-compatibility` | Do old data and new code, and new data and old code, agree? |
 | `performance` | Does it hold at production size and traffic? |
 | `test-gaps` | Would the tests fail if the change were wrong? |
+| `useless-tests` | Which new tests catch nothing that isn't already caught? |
 | `maintainability` | What will mislead the next person to change this? |
 | `project-rules` | Does it follow the project's own written rules? |
 

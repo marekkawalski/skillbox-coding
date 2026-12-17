@@ -2,7 +2,7 @@
 name: better-code-review
 description: End-of-work review of a finished change - the current branch, named pull or merge requests, or everything attached to a ticket across repositories. It turns the stated intent into a ledger of requirements, maps what the change touches beyond its own diff, sends targeted probes only where the map shows risk, and keeps a serious finding only if an independent challenger fails to disprove it. Use when implementation is complete and the project's own checks pass, before calling the work done, or when the user asks for a code review or invokes better-code-review. Not for edits still in progress.
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # Better Code Review
@@ -131,10 +131,11 @@ Rules for the plan:
 - Every changed element with behaviour gets `logic-errors` coverage; elements may share a probe when they sit in one flow.
 - Any other lens is used only where the map recorded one of its signals. Lenses without signals are skipped, and the report lists them as skipped with the reason.
 - The `test-gaps` lens runs whenever behaviour changed, with or without test changes in the diff.
+- The `useless-tests` lens runs whenever the diff adds or changes tests.
 - One `necessity` probe always runs. It asks whether the requirements themselves hold up: is the problem real in the code as it was before the change, does the capability already exist, does the request rest on a wrong assumption. A change can satisfy its ticket to the letter and still be code that should not exist.
 - When comment entries exist, one `review-comments` probe checks all of them against the current code.
 - The `necessity` and `review-comments` probes do not count against the budget.
-- Budget: `small` up to 4 probes, `medium` up to 8, `large` up to 14. If the budget forces you to drop something, drop `maintainability` first and never `broken-callers` or requirement coverage.
+- Budget: `small` up to 4 probes, `medium` up to 8, `large` up to 14. If the budget forces you to drop something, drop `maintainability` first, then `useless-tests`, and never `broken-callers` or requirement coverage.
 
 Number the probes `P1`, `P2`, ... in plan order. Each gets a label `<id> · <lens> · <subject in at most 5 words>`, for example `P3 · broken-callers · parseAmount returns null`. Before starting any probe, show the plan as a table (label, question in one line, starting location) and, under it, the lenses skipped with their reason. The label is the probe's agent name and the `<id>` in its return.
 

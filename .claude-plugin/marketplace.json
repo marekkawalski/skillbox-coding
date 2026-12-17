@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "better-code-review",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "description": "Requirement-driven code review for a finished branch, pull or merge requests, or a whole ticket: it maps what the change affects beyond its diff and keeps a serious finding only if an independent challenger fails to disprove it.",
       "source": "./",
       "strict": false,
